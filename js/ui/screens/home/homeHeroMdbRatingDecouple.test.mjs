@@ -617,19 +617,37 @@ test("mergeHeroIntoCatalogState preserves references for untouched rows and cand
   const otherItem = { id: "tt2", type: "movie", name: "Keep" };
   const matchingRow = { result: { data: { items: [matchingItem] } } };
   const untouchedRow = { result: { data: { items: [otherItem] } } };
-  const originalCandidates = [otherItem];
+  const originalCandidates = [{ id: "tt1", name: "Old" }, otherItem];
 
   harness.screen.heroCandidates = originalCandidates;
   harness.screen.rows = [matchingRow, untouchedRow];
   harness.screen.mergeHeroIntoCatalogState("tt1", { name: "New", heroMetaEnriched: true });
 
-  assert.equal(
+  assert.notEqual(
     harness.screen.heroCandidates,
     originalCandidates,
-    "untouched heroCandidates keeps reference"
+    "matching candidates update immutably"
   );
+  assert.equal(harness.screen.heroCandidates[1], otherItem, "untouched candidate keeps reference");
+  assert.equal(harness.screen.heroCandidates[0].name, "New");
   assert.equal(harness.screen.rows[1], untouchedRow, "untouched row keeps reference");
   assert.notEqual(harness.screen.rows[0], matchingRow, "matching row updates immutably");
   assert.equal(harness.screen.rows[0].result.data.items[0].name, "New");
   assert.equal(harness.screen.rows[0].result.data.items[0].heroMetaEnriched, true);
+
+  const updatedCandidates = harness.screen.heroCandidates;
+  const updatedRows = harness.screen.rows;
+  harness.screen.mergeHeroIntoCatalogState("tt3", { name: "Unmatched" });
+  assert.equal(
+    harness.screen.heroCandidates,
+    updatedCandidates,
+    "unmatched candidates keep reference"
+  );
+  assert.equal(harness.screen.rows, updatedRows, "unmatched rows keep reference");
+
+  const noIdRow = { result: { data: { items: [{ name: "No id" }] } } };
+  harness.screen.rows = [noIdRow];
+  harness.screen.mergeHeroIntoCatalogState(null, { name: "Ignored" });
+  assert.equal(harness.screen.rows[0], noIdRow, "missing itemId leaves rows untouched");
+  assert.equal(harness.screen.rows[0].result.data.items[0].name, "No id");
 });

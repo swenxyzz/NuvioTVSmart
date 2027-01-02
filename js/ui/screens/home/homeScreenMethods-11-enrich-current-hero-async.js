@@ -293,7 +293,10 @@ export function createHomeScreenMethods11() {
       }
     },
     mergeHeroIntoCatalogState(itemId, mergedHero) {
-      const targetId = String(itemId || "");
+      if (itemId == null) {
+        return;
+      }
+      const targetId = String(itemId);
       const currentCandidates = this.heroCandidates || [];
       let candidatesChanged = false;
       const nextCandidates = currentCandidates.map((item) => {
@@ -303,8 +306,12 @@ export function createHomeScreenMethods11() {
         candidatesChanged = true;
         return { ...item, ...mergedHero };
       });
-      this.heroCandidates = candidatesChanged ? nextCandidates : currentCandidates;
-      this.rows = (this.rows || []).map((row) => {
+      if (candidatesChanged) {
+        this.heroCandidates = nextCandidates;
+      }
+      const currentRows = this.rows || [];
+      let rowsChanged = false;
+      const nextRows = currentRows.map((row) => {
         const items = row?.result?.data?.items;
         if (!Array.isArray(items)) {
           return row;
@@ -320,6 +327,7 @@ export function createHomeScreenMethods11() {
         if (!changed) {
           return row;
         }
+        rowsChanged = true;
         return {
           ...row,
           result: {
@@ -331,6 +339,9 @@ export function createHomeScreenMethods11() {
           }
         };
       });
+      if (rowsChanged) {
+        this.rows = nextRows;
+      }
     },
     // Android expands focused posters in Modern and Classic (ContentCard); Grid never expands.
     isExpandablePosterNode(node) {
