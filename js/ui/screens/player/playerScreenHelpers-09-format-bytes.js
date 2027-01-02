@@ -211,6 +211,33 @@ export function extractSubtitleLanguageSetting(value, fallback = SUBTITLE_LANGUA
   return code;
 }
 
+const SUBTITLE_DISPLAY_NAMES_CACHE = new Map();
+
+function getSubtitleDisplayNames(locale) {
+  const key = String(locale || "");
+  if (SUBTITLE_DISPLAY_NAMES_CACHE.has(key)) {
+    return SUBTITLE_DISPLAY_NAMES_CACHE.get(key);
+  }
+  if (typeof Intl === "undefined" || typeof Intl.DisplayNames !== "function") {
+    return null;
+  }
+  const formatter = new Intl.DisplayNames([locale], { type: "language" });
+  if (SUBTITLE_DISPLAY_NAMES_CACHE.size >= 16) {
+    SUBTITLE_DISPLAY_NAMES_CACHE.clear();
+  }
+  SUBTITLE_DISPLAY_NAMES_CACHE.set(key, formatter);
+  return formatter;
+}
+
+function formatRegionalSubtitleLanguage(code, locale) {
+  const displayNames = getSubtitleDisplayNames(locale);
+  if (!displayNames) {
+    return "";
+  }
+  const displayName = cleanDisplayText(displayNames.of(code));
+  return displayName ? `${displayName.charAt(0).toLocaleUpperCase(locale)}${displayName.slice(1)}` : "";
+}
+
 export function subtitleLanguageLabel(languageKey) {
   if (languageKey === SUBTITLE_LANGUAGE_OFF_KEY) {
     return t("subtitle_none", {}, "Off");
@@ -226,11 +253,9 @@ export function subtitleLanguageLabel(languageKey) {
   }
   if (normalizedCode === "sr-me") {
     try {
-      if (typeof Intl !== "undefined" && typeof Intl.DisplayNames === "function") {
-        const name = cleanDisplayText(new Intl.DisplayNames([locale], { type: "language" }).of("sr-ME"));
-        if (name) {
-          return `${name.charAt(0).toLocaleUpperCase(locale)}${name.slice(1)}`;
-        }
+      const name = formatRegionalSubtitleLanguage("sr-ME", locale);
+      if (name) {
+        return name;
       }
     } catch (_) {
       // Fall through to the stable English label.
@@ -239,11 +264,9 @@ export function subtitleLanguageLabel(languageKey) {
   }
   if (normalizedCode === "pt-br" || normalizedCode === "es-419") {
     try {
-      if (typeof Intl !== "undefined" && typeof Intl.DisplayNames === "function") {
-        const displayName = cleanDisplayText(new Intl.DisplayNames([locale], { type: "language" }).of(normalizedCode));
-        if (displayName) {
-          return `${displayName.charAt(0).toLocaleUpperCase(locale)}${displayName.slice(1)}`;
-        }
+      const displayName = formatRegionalSubtitleLanguage(normalizedCode, locale);
+      if (displayName) {
+        return displayName;
       }
     } catch (_) {
       // Older TV engines use the stable English fallback below.
