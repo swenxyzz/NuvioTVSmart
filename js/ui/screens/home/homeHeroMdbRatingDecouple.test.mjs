@@ -610,3 +610,26 @@ test("adjacent media warming cancels if focus changes before the active crossfad
   assert.equal(harness.calls.logos.length, 0);
   assert.equal(harness.calls.artwork.length, 0);
 });
+
+test("mergeHeroIntoCatalogState preserves references for untouched rows and candidates", () => {
+  const harness = createHarness();
+  const matchingItem = { id: "tt1", type: "movie", name: "Old" };
+  const otherItem = { id: "tt2", type: "movie", name: "Keep" };
+  const matchingRow = { result: { data: { items: [matchingItem] } } };
+  const untouchedRow = { result: { data: { items: [otherItem] } } };
+  const originalCandidates = [otherItem];
+
+  harness.screen.heroCandidates = originalCandidates;
+  harness.screen.rows = [matchingRow, untouchedRow];
+  harness.screen.mergeHeroIntoCatalogState("tt1", { name: "New", heroMetaEnriched: true });
+
+  assert.equal(
+    harness.screen.heroCandidates,
+    originalCandidates,
+    "untouched heroCandidates keeps reference"
+  );
+  assert.equal(harness.screen.rows[1], untouchedRow, "untouched row keeps reference");
+  assert.notEqual(harness.screen.rows[0], matchingRow, "matching row updates immutably");
+  assert.equal(harness.screen.rows[0].result.data.items[0].name, "New");
+  assert.equal(harness.screen.rows[0].result.data.items[0].heroMetaEnriched, true);
+});

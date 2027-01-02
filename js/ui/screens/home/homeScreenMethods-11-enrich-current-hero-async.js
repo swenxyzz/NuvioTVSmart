@@ -293,15 +293,33 @@ export function createHomeScreenMethods11() {
       }
     },
     mergeHeroIntoCatalogState(itemId, mergedHero) {
-      this.heroCandidates = (this.heroCandidates || []).map((item) => {
-        return String(item?.id || "") === itemId ? { ...item, ...mergedHero } : item;
+      const targetId = String(itemId || "");
+      const currentCandidates = this.heroCandidates || [];
+      let candidatesChanged = false;
+      const nextCandidates = currentCandidates.map((item) => {
+        if (String(item?.id || "") !== targetId) {
+          return item;
+        }
+        candidatesChanged = true;
+        return { ...item, ...mergedHero };
       });
+      this.heroCandidates = candidatesChanged ? nextCandidates : currentCandidates;
       this.rows = (this.rows || []).map((row) => {
         const items = row?.result?.data?.items;
         if (!Array.isArray(items)) {
           return row;
         }
-        const nextItems = items.map((item) => (String(item?.id || "") === itemId ? { ...item, ...mergedHero } : item));
+        let changed = false;
+        const nextItems = items.map((item) => {
+          if (String(item?.id || "") !== targetId) {
+            return item;
+          }
+          changed = true;
+          return { ...item, ...mergedHero };
+        });
+        if (!changed) {
+          return row;
+        }
         return {
           ...row,
           result: {
